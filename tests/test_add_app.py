@@ -13,41 +13,40 @@ from helpers.reporting import attach_screenshot
 
 @allure.severity(allure.severity_level.CRITICAL)
 @allure.feature("My apps & competitors")
-@allure.title("Добавление приложения из результатов поиска и проверка, что оно появилось в My apps")
+@allure.title("Add an app from search results and verify it appears in My apps")
 def test_add_app_happy_path(page: Page) -> None:
-    """Добавление приложения — единственная точка входа во весь остальной
-    функционал (reviews, ASO, keywords недоступны без привязанного
-    приложения), поэтому регрессия здесь блокирует продукт целиком для
-    нового пользователя.
+    """Adding an app is the only entry point into the rest of the product
+    (reviews, ASO, keywords are all unavailable without a linked app), so a
+    regression here blocks the entire product for a new user.
     """
-    with allure.step("Открыть My apps и подготовить аккаунт (удалить Claude / освободить слот)"):
-        # Переход на воркспейс сразу редиректит на список приложений
-        # (?appType=apps...), отдельный клик по "My apps" не нужен.
+    with allure.step("Open My apps and prepare the account (delete Claude / free a slot)"):
+        # Navigating to the workspace immediately redirects to the apps list
+        # (?appType=apps...), so a separate "My apps" click isn't needed.
         page.goto(f"{BASE_URL}/apps/{WORKSPACE}")
         prepare_account_for_add(page)
-        attach_screenshot(page, "My apps перед добавлением")
+        attach_screenshot(page, "My apps before adding")
 
-    with allure.step(f"Найти '{APP_NAME}' в результатах App Store (страна {COUNTRY})"):
-        # + Add app -> страница /app/add. open_app_store_result сам
-        # заполняет форму, дожидается реальной загрузки карточки (не
-        # skeleton-заглушки) и возвращает её — поэтому скриншот ниже
-        # снимается уже с прогруженными результатами.
+    with allure.step(f"Search for '{APP_NAME}' in the App Store results (country {COUNTRY})"):
+        # + Add app -> the /app/add page. open_app_store_result fills in the
+        # form, waits for the card to actually render (not a skeleton
+        # placeholder) and returns it — so the screenshot below is taken with
+        # results already loaded.
         header_add_app_button(page).click()
         result_card = open_app_store_result(page)
-        attach_screenshot(page, "Результаты поиска — карточка найдена")
+        attach_screenshot(page, "Search results — card found")
 
-    with allure.step(f"Добавить '{APP_NAME}' и дождаться подтверждения 'App added!'"):
+    with allure.step(f"Add '{APP_NAME}' and wait for the 'App added!' confirmation"):
         result_card.get_by_role("button", name="Add app").click()
         expect(
             page.get_by_text("App added!"),
-            "После клика 'Add app' не появилось подтверждение 'App added!'",
+            "No 'App added!' confirmation appeared after clicking 'Add app'",
         ).to_be_visible()
-        attach_screenshot(page, "Подтверждение 'App added!'")
+        attach_screenshot(page, "'App added!' confirmation")
 
-    with allure.step("Проверить, что приложение появилось в списке My apps"):
+    with allure.step("Verify the app now appears in the My apps list"):
         page.get_by_role("link", name="My apps & competitors").click()
         expect(
             my_apps_card(page),
-            f"Приложение '{APP_NAME}' не найдено в списке My apps после добавления",
+            f"App '{APP_NAME}' not found in the My apps list after adding",
         ).to_be_visible()
-        attach_screenshot(page, "My apps после добавления")
+        attach_screenshot(page, "My apps after adding")

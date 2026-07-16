@@ -1,4 +1,4 @@
-"""Утилиты для прикрепления скриншотов к Allure-отчёту."""
+"""Utilities for attaching screenshots to the Allure report."""
 
 import allure
 from playwright.sync_api import Page

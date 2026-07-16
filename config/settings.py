@@ -1,10 +1,10 @@
-"""Константы теста: адрес сервиса и данные для сценария добавления приложения."""
+"""Test constants: service URL and data for the add-app scenario."""
 
 BASE_URL = "https://watch.appfollow.io"
 
-# Slug воркспейса. "my-first-workspace" — имя, которое AppFollow по умолчанию
-# даёт первому воркспейсу аккаунта. При запуске под другим аккаунтом/воркспейсом
-# достаточно поменять это значение.
+# Workspace slug. "my-first-workspace" is the name AppFollow gives an account's
+# first workspace by default. To run under a different account/workspace, just
+# change this value.
 WORKSPACE = "my-first-workspace"
 
 APP_NAME = "Claude by Anthropic"

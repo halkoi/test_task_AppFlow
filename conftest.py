@@ -15,10 +15,9 @@ load_dotenv()
 
 @pytest.fixture(scope="session")
 def storage_state_path(tmp_path_factory, browser):
-    """Логинится через UI один раз за весь прогон тестов и сохраняет
-    состояние сессии во временный файл вне репозитория (никогда не
-    коммитится) — тесты стартуют уже залогиненными, без формы логина
-    в каждом отдельном тесте."""
+    """Log in through the UI once per test run and save the session state to a
+    temp file outside the repo (never committed) — tests start already logged
+    in, without the login form in each individual test."""
     state_path = tmp_path_factory.mktemp("auth") / "state.json"
     context = browser.new_context()
     page = context.new_page()
@@ -42,12 +41,14 @@ def page(browser, storage_state_path) -> Page:
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
-    """При падении теста (в фазе setup или call) прикладывает к отчёту URL и
-    скриншот страницы на момент падения — чтобы разбирать по картинке, а не
-    только по логу. Полный трейсбек pytest/allure добавляет в отчёт сам.
+    """On test failure (setup or call phase) attach the page URL and a
+    screenshot at the moment of failure to the report — so it can be diagnosed
+    from the picture, not only the log. The full traceback is added by
+    pytest/allure itself.
 
-    Всё обёрнуто в try/except: если контекст уже закрыт и снять скриншот
-    нельзя — не маскируем исходную ошибку теста ошибкой из хука."""
+    Everything is wrapped in try/except: if the context is already closed and a
+    screenshot can't be taken, we don't mask the test's original error with an
+    error from the hook."""
     outcome = yield
     report = outcome.get_result()
     if report.failed and report.when in ("setup", "call"):
@@ -56,12 +57,12 @@ def pytest_runtest_makereport(item, call):
             try:
                 allure.attach(
                     page.url,
-                    name="URL на момент падения",
+                    name="URL at failure",
                     attachment_type=allure.attachment_type.TEXT,
                 )
                 allure.attach(
                     page.screenshot(full_page=True),
-                    name="Скриншот на момент падения",
+                    name="Screenshot at failure",
                     attachment_type=allure.attachment_type.PNG,
                 )
             except Exception:
@@ -69,10 +70,10 @@ def pytest_runtest_makereport(item, call):
 
 
 def pytest_sessionfinish(session, exitstatus):
-    """После прогона тестов автоматически собирает Allure-отчёт и открывает
-    его в браузере — не нужно запускать `allure generate`/`allure open`
-    отдельными командами. Пропускается, если Allure CLI не установлен или
-    результатов нет (например, тесты не собрались)."""
+    """After the test run, automatically build the Allure report and open it in
+    the browser — no need to run `allure generate`/`allure open` separately.
+    Skipped if the Allure CLI isn't installed or there are no results (e.g. the
+    tests didn't collect)."""
     if shutil.which("allure") is None:
         return
     if not glob.glob("allure-results/*-result.json"):

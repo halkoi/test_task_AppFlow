@@ -1,118 +1,114 @@
-Тестовое задание: QA Automation Engineer (AppFollow)
-=====================================================
+Test assignment: QA Automation Engineer (AppFollow)
+====================================================
 
-Автоматизация одного критического сценария на странице AppFollow
-"My apps & competitors" (watch.appfollow.io/apps/) с помощью Playwright и
-Python.
+Automation of one critical scenario on the AppFollow "My apps & competitors"
+page (watch.appfollow.io/apps/) using Playwright and Python.
 
-КРИТИЧЕСКИЙ СЦЕНАРИЙ: добавление приложения (happy path)
-----------------------------------------------------------
-+ Add app -> поиск по названию -> выбор страны -> добавление найденного
-результата -> проверка, что приложение появилось в списке "My apps".
+CRITICAL SCENARIO: adding an app (happy path)
+----------------------------------------------
++ Add app -> search by name -> pick a country -> add the found result ->
+verify the app appears in the "My apps" list.
 
-Добавление приложения — единственная точка входа во весь остальной
-функционал сервиса: reviews, ASO, keywords недоступны без хотя бы одного
-привязанного приложения, поэтому регрессия здесь блокирует продукт целиком
-для нового пользователя.
+Adding an app is the only entry point into the rest of the product: reviews,
+ASO, keywords are all unavailable without at least one linked app, so a
+regression here blocks the entire product for a new user.
 
-СТРУКТУРА ПРОЕКТА
-------------------
-  config/            константы теста (URL, воркспейс, приложение, страна)
-  helpers/           вспомогательные функции сценария и вложения в отчёт
-  tests/             сам тест
-  conftest.py        фикстуры логина/сессии, скриншот при падении,
-                     автосборка и открытие Allure-отчёта
-  pytest.ini         настройки pytest (запись результатов в allure-results)
-  requirements.txt   зависимости с зафиксированными версиями
-  .env.example       шаблон файла с данными аккаунта
-  allure-report/     готовый HTML-отчёт с прошедшим прогоном
+PROJECT STRUCTURE
+-----------------
+  config/            test constants (URL, workspace, app, country)
+  helpers/           scenario helper functions and report attachments
+  tests/             the test itself
+  conftest.py        login/session fixtures, screenshot on failure,
+                     automatic Allure report build and open
+  pytest.ini         pytest settings (writing results to allure-results)
+  requirements.txt   dependencies with pinned versions
+  .env.example       template for the account credentials file
+  allure-report/     pre-generated HTML report from a passing run
 
-УСТАНОВКА
----------
-Требуется Python 3.12+ (разработано и проверено на 3.14).
+SETUP
+-----
+Requires Python 3.12+ (developed and tested on 3.14).
 
   python3 -m venv .venv
   .venv/bin/pip install -r requirements.txt
   .venv/bin/playwright install chromium
 
-Для автоматической генерации/открытия Allure-отчёта нужен Allure CLI
-(шаг просто пропускается, если его нет):
+The Allure CLI is needed for the automatic report generation/opening (the step
+is simply skipped if it's missing):
 
   brew install allure            # macOS
-  # либо см. https://allurereport.org/docs/install/
+  # or see https://allurereport.org/docs/install/
 
-ДАННЫЕ ДЛЯ ВХОДА (обязательно заполнить перед запуском)
---------------------------------------------------------
-Тест логинится в AppFollow под реальным аккаунтом. Скопируйте шаблон в .env
-и впишите почту и пароль в отмеченные поля:
+CREDENTIALS (required, fill in before running)
+-----------------------------------------------
+The test logs into AppFollow with a real account. Copy the template to .env
+and fill in the email and password in the marked fields:
 
   cp .env.example .env
 
-Затем откройте .env и заполните:
+Then open .env and fill in:
 
-  APPFOLLOW_EMAIL=          <-- сюда почту аккаунта AppFollow
-  APPFOLLOW_PASSWORD=       <-- сюда пароль
+  APPFOLLOW_EMAIL=          <-- your AppFollow account email here
+  APPFOLLOW_PASSWORD=       <-- your password here
 
-Подойдёт любой бесплатный аккаунт AppFollow (регистрация на appfollow.io).
+Any free AppFollow account works (sign up at appfollow.io).
 
-ВАЖНО про безопасность: файл .env добавлен в .gitignore и в репозиторий не
-попадает. НЕ вписывайте реальный пароль напрямую в README, .env.example или
-любой другой файл, который коммитится — репозиторий публичный, пароль утечёт.
-Если нужно передать проверяющему рабочий аккаунт, отправьте данные отдельным
-сообщением (не в коде репозитория).
+SECURITY NOTE: the .env file is in .gitignore and is not part of the repo. Do
+NOT put a real password directly into README, .env.example or any other
+committed file — the repository is public and the password would leak. If you
+need to give a reviewer a working account, send the credentials in a separate
+message (not in the repository code).
 
-ЗАПУСК
-------
+RUN
+---
   .venv/bin/pytest tests/test_add_app.py -v
 
-Браузер во время теста работает в headless-режиме (без видимого окна).
+The browser runs headless (no visible window) during the test.
 
-Allure-отчёт собирается и открывается в браузере автоматически после
-прогона — отдельно вызывать `allure generate`/`allure open` не нужно
-(настроено через `pytest.ini` и хук `pytest_sessionfinish` в conftest.py;
-требуется установленный Allure CLI, иначе этот шаг просто пропускается).
-На каждом шаге сценария в отчёт прикладывается скриншот страницы, а при
-падении теста — дополнительный скриншот на момент падения.
+The Allure report is built and opened in the browser automatically after the
+run — no need to call `allure generate`/`allure open` separately (wired up via
+pytest.ini and the pytest_sessionfinish hook in conftest.py; requires the
+Allure CLI installed, otherwise this step is just skipped). A screenshot of the
+page is attached to the report at every scenario step, plus an extra screenshot
+at the point of failure if the test fails.
 
-Готовый отчёт с прошедшим прогоном уже закоммичен в allure-report/ —
-можно открыть allure-report/index.html в браузере или выполнить
-"allure open allure-report" из корня проекта.
+A pre-generated report from a passing run is already committed under
+allure-report/ — open allure-report/index.html in a browser, or run
+"allure open allure-report" from the project root.
 
-ЧТО ПОКРЫТО ТЕСТОМ
--------------------
-- Логин через UI выполняется один раз за весь прогон (storage_state,
-  сессионные cookies никогда не сохраняются в репозиторий), а не перед
-  каждым отдельным тестом.
-- Перед добавлением тест приводит аккаунт в добавляемое состояние: удаляет
-  Claude, если он уже добавлен (иначе в поиске у него "Link App Store
-  Connect" вместо "Add app"), и освобождает слот, если достигнут лимит
-  Free-плана (2 приложения суммарно по всем платформам). За счёт этого тест
-  идемпотентен и корректно отрабатывает при любом исходном состоянии
-  аккаунта — пустой, Claude уже добавлен, или лимит исчерпан.
-- Приложение добавляется через реальный UI-флоу поиска/выбора (не в обход),
-  проверяются и всплывающее подтверждение "App added!", и то, что
-  приложение действительно появилось в списке "My apps".
-- Учтены два реальных источника нестабильности, найденных при стабилизации
-  теста (не проблема локаторов): список результатов поиска виртуализирован,
-  поэтому порядок кнопок "Add app" в DOM ненадёжен и выбор по позиции мог
-  добавить не то приложение; и каждый источник результатов
-  (App Store/Google Play/...) грузится независимо и может зависнуть на
-  skeleton-заглушке, поэтому тест переотправляет поиск с полным reload,
-  а не полагается на одну попытку ожидания.
-- Отчёт формируется автоматически (генерируется и открывается сам после
-  прогона) со скриншотами на каждом шаге сценария как визуальным
-  доказательством прохождения, плюс отдельный скриншот при падении.
+WHAT THE TEST COVERS
+--------------------
+- Login through the UI happens once per run (storage_state; session cookies are
+  never saved into the repo), not before each individual test.
+- Before adding, the test brings the account into an addable state: it deletes
+  Claude if it's already added (otherwise its search result shows "Link App
+  Store Connect" instead of "Add app"), and frees a slot if the Free-plan limit
+  is reached (2 apps total across all platforms). Because of this the test is
+  idempotent and works correctly from any initial account state — empty, Claude
+  already added, or at the limit.
+- The app is added through the real search/select UI flow (not a shortcut),
+  asserting both the "App added!" toast and that the app actually shows up in
+  the "My apps" list.
+- Two real sources of flakiness found while stabilizing the test are handled
+  (not locator issues): the search results list is virtualized, so the DOM
+  order of "Add app" buttons is unreliable and picking by position could add
+  the wrong app; and each result source (App Store/Google Play/...) loads
+  independently and can stall on a skeleton placeholder, so the test re-submits
+  the search with a full reload instead of trusting a single wait.
+- The report is produced automatically (generated and opened on its own after
+  the run) with a screenshot at every scenario step as visual proof of passing,
+  plus a separate screenshot on failure.
 
-ЧТО ДОБАВИЛ БЫ ПРИ НАЛИЧИИ БОЛЬШЕГО ВРЕМЕНИ
-----------------------------------------------
-- Негативный/граничный кейс: попытка добавить 3-е приложение при уже
-  достигнутом лимите Free-плана, с проверкой корректного
-  upsell-поведения вместо тихого падения.
-- Кейс на кнопки удаления карточки — в текущей разметке у них нет
-  aria-label/title/data-testid, поэтому тест выбирает кнопку удаления по
-  позиции; стоило бы завести это как замечание для AppFollow (или
-  перепроверять при каждом изменении порядка иконок).
-- Прогон в нескольких браузерах (Firefox/WebKit) и подключение CI
-  (GitHub Actions) с автоматической публикацией Allure-отчёта.
-- Параллелизация — не имеет смысла для одного теста, актуально при
-  расширении набора сценариев.
+WHAT I'D ADD WITH MORE TIME
+---------------------------
+- A negative/edge case: trying to add a 3rd app while already at the Free-plan
+  limit, asserting the correct upsell/blocking behavior instead of a silent
+  failure.
+- A case for the card's delete icon buttons — in the current markup they have
+  no aria-label/title/data-testid, so the test selects the delete button by
+  position; it would be worth filing that with AppFollow (or re-checking) if the
+  icon order ever changes.
+- Runs across multiple browsers (Firefox/WebKit) and CI wiring (GitHub Actions)
+  with automatic Allure report publishing.
+- Parallelization — not worth it for a single test, relevant once the scenario
+  set grows.
