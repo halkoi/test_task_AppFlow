@@ -4,7 +4,7 @@ import allure
 from playwright.sync_api import Page, expect
 
 from config.settings import APP_NAME, BASE_URL, COUNTRY, SEARCH_TERM
-from helpers.app_actions import find_app_store_card, free_up_app_slot, my_apps_card, search_app
+from helpers.app_actions import free_up_app_slot, my_apps_card, open_app_store_result
 from helpers.reporting import attach_screenshot
 
 
@@ -23,35 +23,27 @@ def test_add_app_happy_path(page: Page) -> None:
         free_up_app_slot(page)
         attach_screenshot(page, "My apps перед добавлением")
 
-    with allure.step(f"Найти '{SEARCH_TERM}' в стране {COUNTRY}"):
+    with allure.step(f"Найти '{APP_NAME}' в результатах App Store (страна {COUNTRY})"):
+        # + Add app -> страница /app/add. open_app_store_result сам
+        # заполняет форму, дожидается реальной загрузки карточки (не
+        # skeleton-заглушки) и возвращает её — поэтому скриншот ниже
+        # снимается уже с прогруженными результатами.
         page.get_by_role("button", name="Add app").click()
-        search_app(page)
-        attach_screenshot(page, "Результаты поиска")
+        result_card = open_app_store_result(page)
+        attach_screenshot(page, "Результаты поиска — карточка найдена")
 
-    with allure.step(f"Добавить '{APP_NAME}' из результатов App Store"):
-        # Каждый источник результатов (App Store/Google Play/Trustpilot/...)
-        # грузится своим запросом и показывает skeleton-плейсхолдеры до
-        # готовности — они не синхронизированы, и App Store независимо
-        # наблюдался как самый медленный (подтверждено скриншотами: App Store
-        # всё ещё в состоянии загрузки, пока остальные источники уже
-        # отрендерились — это реальная особенность бэкенда/рендеринга
-        # продукта, а не проблема локатора). Повторный клик по "Search" с
-        # теми же параметрами не форсирует новый запрос, поэтому для
-        # восстановления нужен полный reload + заново пройти форму поиска.
-        result_card = find_app_store_card(page)
-        for attempt in range(2):
-            if result_card is not None:
-                break
-            page.reload()
-            search_app(page)
-            result_card = find_app_store_card(page, timeout_ms=8000)
-        assert result_card is not None, f"'{APP_NAME}' так и не появилось в результатах App Store после повторных попыток"
-
+    with allure.step(f"Добавить '{APP_NAME}' и дождаться подтверждения 'App added!'"):
         result_card.get_by_role("button", name="Add app").click()
-        expect(page.get_by_text("App added!")).to_be_visible()
+        expect(
+            page.get_by_text("App added!"),
+            "После клика 'Add app' не появилось подтверждение 'App added!'",
+        ).to_be_visible()
         attach_screenshot(page, "Подтверждение 'App added!'")
 
-    with allure.step("Проверить, что приложение появилось в My apps"):
+    with allure.step("Проверить, что приложение появилось в списке My apps"):
         page.get_by_role("link", name="My apps & competitors").click()
-        expect(my_apps_card(page)).to_be_visible()
+        expect(
+            my_apps_card(page),
+            f"Приложение '{APP_NAME}' не найдено в списке My apps после добавления",
+        ).to_be_visible()
         attach_screenshot(page, "My apps после добавления")

@@ -59,6 +59,33 @@ def find_app_store_card(page: Page, timeout_ms: int = 4000):
     return None
 
 
+def open_app_store_result(page: Page):
+    """Заполняет форму поиска, дожидается появления карточки нужного
+    приложения в результатах App Store и возвращает её.
+
+    Устойчива к тому, что блок App Store иногда зависает на skeleton-
+    заглушках, пока остальные источники уже отрендерились (реальная
+    особенность бэкенда/рендеринга продукта, а не проблема локатора).
+    Повторный клик по "Search" с теми же параметрами не форсирует новый
+    запрос, поэтому восстановление — полный reload + заново пройти форму.
+
+    Бросает AssertionError с понятным сообщением, если карточка так и не
+    появилась после всех попыток."""
+    search_app(page)
+    card = find_app_store_card(page)
+    for _ in range(2):
+        if card is not None:
+            return card
+        page.reload()
+        search_app(page)
+        card = find_app_store_card(page, timeout_ms=8000)
+    raise AssertionError(
+        f"Карточка '{APP_NAME}' не появилась в результатах App Store "
+        f"после поиска '{SEARCH_TERM}' (страна {COUNTRY}) и повторных попыток с reload. "
+        f"Текущий URL: {page.url}"
+    )
+
+
 def delete_card(card) -> None:
     page = card.page
     # У иконок карточки (звезда / копировать / удалить) нет aria-label,

@@ -41,18 +41,30 @@ def page(browser, storage_state_path) -> Page:
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
-    """При падении теста прикладывает скриншот текущего состояния страницы
-    к Allure-отчёту — для отладки без необходимости пересматривать лог."""
+    """При падении теста (в фазе setup или call) прикладывает к отчёту URL и
+    скриншот страницы на момент падения — чтобы разбирать по картинке, а не
+    только по логу. Полный трейсбек pytest/allure добавляет в отчёт сам.
+
+    Всё обёрнуто в try/except: если контекст уже закрыт и снять скриншот
+    нельзя — не маскируем исходную ошибку теста ошибкой из хука."""
     outcome = yield
     report = outcome.get_result()
-    if report.when == "call" and report.failed:
+    if report.failed and report.when in ("setup", "call"):
         page = item.funcargs.get("page")
         if page is not None:
-            allure.attach(
-                page.screenshot(),
-                name="Скриншот на момент падения",
-                attachment_type=allure.attachment_type.PNG,
-            )
+            try:
+                allure.attach(
+                    page.url,
+                    name="URL на момент падения",
+                    attachment_type=allure.attachment_type.TEXT,
+                )
+                allure.attach(
+                    page.screenshot(full_page=True),
+                    name="Скриншот на момент падения",
+                    attachment_type=allure.attachment_type.PNG,
+                )
+            except Exception:
+                pass
 
 
 def pytest_sessionfinish(session, exitstatus):
