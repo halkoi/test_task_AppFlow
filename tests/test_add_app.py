@@ -1,9 +1,7 @@
-import re
-
 import allure
 from playwright.sync_api import Page, expect
 
-from config.settings import APP_NAME, BASE_URL, COUNTRY, SEARCH_TERM
+from config.settings import APP_NAME, BASE_URL, COUNTRY, WORKSPACE
 from helpers.app_actions import free_up_app_slot, my_apps_card, open_app_store_result
 from helpers.reporting import attach_screenshot
 
@@ -18,8 +16,9 @@ def test_add_app_happy_path(page: Page) -> None:
     нового пользователя.
     """
     with allure.step("Открыть My apps и освободить слот, если приложение уже добавлено"):
-        page.goto(f"{BASE_URL}/apps/my-first-workspace")
-        page.get_by_role("link", name=re.compile(r"^My apps")).click()
+        # Переход на воркспейс сразу редиректит на список приложений
+        # (?appType=apps...), отдельный клик по "My apps" не нужен.
+        page.goto(f"{BASE_URL}/apps/{WORKSPACE}")
         free_up_app_slot(page)
         attach_screenshot(page, "My apps перед добавлением")
 

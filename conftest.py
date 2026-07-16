@@ -1,3 +1,4 @@
+import glob
 import os
 import shutil
 import subprocess
@@ -70,8 +71,11 @@ def pytest_runtest_makereport(item, call):
 def pytest_sessionfinish(session, exitstatus):
     """После прогона тестов автоматически собирает Allure-отчёт и открывает
     его в браузере — не нужно запускать `allure generate`/`allure open`
-    отдельными командами."""
+    отдельными командами. Пропускается, если Allure CLI не установлен или
+    результатов нет (например, тесты не собрались)."""
     if shutil.which("allure") is None:
+        return
+    if not glob.glob("allure-results/*-result.json"):
         return
     subprocess.run(
         ["allure", "generate", "allure-results", "-o", "allure-report", "--clean"],
