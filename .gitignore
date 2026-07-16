@@ -1,0 +1,7 @@
+.venv/
+.idea/
+__pycache__/
+.pytest_cache/
+allure-results/
+.env
+tests/codegen_raw.py

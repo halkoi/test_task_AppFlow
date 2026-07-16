@@ -1,0 +1,5 @@
+"DESCRIPTION","DURATION IN MS","NAME","PARENT SUITE","START TIME","STATUS","STOP TIME","SUB SUITE","SUITE","TEST CLASS","TEST METHOD"
+"Adding an app is the only entry point into the rest of the product -
+reviews, ASO, keywords are all unreachable without at least one app
+linked, so a regression here blocks the entire product for a new user.
+","8646","Add an app from search results and confirm it appears in My apps","tests","2026-07-16","passed","2026-07-16","","test_add_app","",""
