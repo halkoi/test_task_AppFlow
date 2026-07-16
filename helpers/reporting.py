@@ -1,0 +1,8 @@
+"""Утилиты для прикрепления скриншотов к Allure-отчёту."""
+
+import allure
+from playwright.sync_api import Page
+
+
+def attach_screenshot(page: Page, name: str) -> None:
+    allure.attach(page.screenshot(), name=name, attachment_type=allure.attachment_type.PNG)
