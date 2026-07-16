@@ -1,1 +1,1 @@
-[{"uid":"57e475cd45994e2b","name":"Добавление приложения из результатов поиска и проверка, что оно появилось в My apps","time":{"start":1784168840653,"stop":1784168848858,"duration":8205},"status":"passed","severity":"critical"}]
+[{"uid":"c16bf4c1a81c35df","name":"Добавление приложения из результатов поиска и проверка, что оно появилось в My apps","time":{"start":1784170408906,"stop":1784170420010,"duration":11104},"status":"passed","severity":"critical"}]

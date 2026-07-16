@@ -13,6 +13,13 @@ def my_apps_card(page: Page):
     return page.locator("section").filter(has_text=f"App Store{APP_NAME}")
 
 
+def header_add_app_button(page: Page):
+    """Кнопка "+ Add app" в шапке страницы. Скоуп на page-header обязателен:
+    на пустом аккаунте появляется вторая кнопка "Add app" в empty-state
+    секции, и без скоупа получаем strict mode violation."""
+    return page.get_by_test_id("page-header").get_by_role("button", name="Add app")
+
+
 def search_app(page: Page) -> None:
     """Заполняет форму поиска на странице "Add new" и запускает поиск.
     Предполагается, что мы уже находимся на странице /app/add."""
@@ -97,18 +104,31 @@ def delete_card(card) -> None:
     expect(page.get_by_text("App removed!")).to_be_visible()
 
 
-def free_up_app_slot(page: Page) -> None:
-    """На Free-плане лимит — 2 приложения суммарно по всем платформам
-    (из тултипа лимита самого AppFollow: "1 application on both App Store and
-    Google Play... counts as 2 apps"), поэтому очистка должна считать любые
-    карточки, а не только App Store. Ссылки "Keywords"/"Integrations" есть у
-    любой добавленной карточки независимо от стора.
+def prepare_account_for_add(page: Page) -> None:
+    """Приводит аккаунт в состояние, из которого Claude можно добавить как
+    новое приложение (делает тест идемпотентным и перезапускаемым):
 
-    Список отсортирован "Added first" -> карточка с индексом 0 — это
-    изначальное базовое приложение; удаляем всё, что сверх него, чтобы
-    всегда был свободный слот для добавления.
+    1. Если Claude уже добавлен — удаляем его. Иначе в результатах поиска у
+       него будет кнопка "Link App Store Connect" вместо "Add app", и повторно
+       добавить его нельзя. (Считать по количеству карточек здесь нельзя:
+       Claude может быть единственным приложением и при этом уже добавленным.)
+    2. Если после этого всё ещё достигнут лимит Free-плана (2 приложения
+       суммарно по всем платформам — из тултипа AppFollow: "1 application on
+       both App Store and Google Play... counts as 2 apps") — удаляем лишнюю
+       карточку, чтобы освободить слот. Маркер любой добавленной карточки
+       независимо от стора — ссылки "Keywords"/"Integrations".
+
+    Готовность списка ловим по кнопке "+ Add app" + networkidle, а не по
+    появлению карточки: на пустом аккаунте карточек нет, и ожидание карточки
+    упало бы по таймауту.
     """
+    header_add_app_button(page).wait_for(state="visible")
+    page.wait_for_load_state("networkidle")
+
+    already_added = my_apps_card(page)
+    if already_added.count() > 0:
+        delete_card(already_added.first)
+
     cards = page.locator("section").filter(has_text="Keywords").filter(has_text="Integrations")
-    cards.first.wait_for(state="visible")
     while cards.count() >= 2:
         delete_card(cards.nth(cards.count() - 1))
