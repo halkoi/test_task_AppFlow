@@ -1,74 +1,89 @@
-AppFollow QA Automation Test Assignment
-========================================
+Тестовое задание: QA Automation Engineer (AppFollow)
+=====================================================
 
-Playwright + Python automation for one critical scenario on the AppFollow
-"My apps & competitors" page (watch.appfollow.io/apps/).
+Автоматизация одного критического сценария на странице AppFollow
+"My apps & competitors" (watch.appfollow.io/apps/) с помощью Playwright и
+Python.
 
-CRITICAL SCENARIO: adding an app (happy path)
-----------------------------------------------
-+ Add app -> search by name -> pick a country -> add the matching result ->
-confirm it appears in the "My apps" list.
+КРИТИЧЕСКИЙ СЦЕНАРИЙ: добавление приложения (happy path)
+----------------------------------------------------------
++ Add app -> поиск по названию -> выбор страны -> добавление найденного
+результата -> проверка, что приложение появилось в списке "My apps".
 
-Adding an app is the only entry point into the rest of the product -
-reviews, ASO, keywords are all unreachable without at least one app linked,
-so a regression here blocks the entire product for a new user.
+Добавление приложения — единственная точка входа во весь остальной
+функционал сервиса: reviews, ASO, keywords недоступны без хотя бы одного
+привязанного приложения, поэтому регрессия здесь блокирует продукт целиком
+для нового пользователя.
 
-SETUP
------
-Requires Python 3.12+ (developed and tested on 3.14).
+СТРУКТУРА ПРОЕКТА
+------------------
+  config/            константы теста (URL, название приложения, страна и т.д.)
+  helpers/           вспомогательные функции сценария, вынесенные из теста
+  tests/              сам тест
+  conftest.py         фикстуры логина и запуска браузера
+  allure-report/      готовый HTML-отчёт с прошедшим прогоном
+
+УСТАНОВКА
+---------
+Требуется Python 3.12+ (разработано и проверено на 3.14).
 
   python3 -m venv .venv
   .venv/bin/pip install -r requirements.txt
   .venv/bin/playwright install chromium
 
-Create a .env file in the project root (not committed) with credentials for
-an AppFollow account:
+Создать файл .env в корне проекта (не коммитится) с данными аккаунта
+AppFollow:
 
   APPFOLLOW_EMAIL=your_email@example.com
   APPFOLLOW_PASSWORD=your_password
 
-RUN
----
+ЗАПУСК
+------
   .venv/bin/pytest tests/test_add_app.py -v
 
-With an Allure report:
+Браузер при запуске открывается видимым окном (headed-режим включён по
+умолчанию в conftest.py) — прогон можно наблюдать вживую.
+
+С генерацией Allure-отчёта:
 
   .venv/bin/pytest tests/test_add_app.py --alluredir=allure-results --clean-alluredir
   allure generate allure-results -o allure-report --clean
   allure open allure-report
 
-A pre-generated report from a passing run is committed under allure-report/
-- open allure-report/index.html in a browser, or run
-"allure open allure-report" from the project root.
+Готовый отчёт с прошедшим прогоном уже закоммичен в allure-report/ —
+можно открыть allure-report/index.html в браузере или выполнить
+"allure open allure-report" из корня проекта.
 
-WHAT'S COVERED
---------------
-- Logs in once per test session via storage_state (session cookies, never
-  persisted to disk/repo) instead of re-submitting the login form per test.
-- Before adding, checks how many apps already exist and frees a slot if the
-  account is at the Free-plan limit (2 apps total across all platforms) -
-  makes the test idempotent and safely rerunnable, instead of only working
-  once.
-- Adds the app via the actual search/select UI flow (not a shortcut), and
-  asserts both the "App added!" confirmation and that the app shows up back
-  in the "My apps" list afterward.
-- Handles two real flakiness sources found while stabilizing the test (not
-  locator issues): the search-results list is virtualized, so DOM order of
-  "Add app" buttons is unreliable and picking by position could add the
-  wrong app; and each result source (App Store/Google Play/...) loads
-  independently and can stall on a skeleton placeholder, so the test retries
-  with a full reload rather than trusting a single wait.
+ЧТО ПОКРЫТО ТЕСТОМ
+-------------------
+- Логин через UI выполняется один раз за весь прогон (storage_state,
+  сессионные cookies никогда не сохраняются в репозиторий), а не перед
+  каждым отдельным тестом.
+- Перед добавлением тест проверяет, сколько приложений уже есть на
+  аккаунте, и освобождает слот, если достигнут лимит Free-плана
+  (2 приложения суммарно по всем платформам) — тест идемпотентен и его
+  можно безопасно перезапускать, а не только один раз.
+- Приложение добавляется через реальный UI-флоу поиска/выбора (не в обход),
+  проверяются и всплывающее подтверждение "App added!", и то, что
+  приложение действительно появилось в списке "My apps".
+- Учтены два реальных источника нестабильности, найденных при стабилизации
+  теста (не проблема локаторов): список результатов поиска виртуализирован,
+  поэтому порядок кнопок "Add app" в DOM ненадёжен и выбор по позиции мог
+  добавить не то приложение; и каждый источник результатов
+  (App Store/Google Play/...) грузится независимо и может зависнуть на
+  skeleton-заглушке, поэтому тест переотправляет поиск с полным reload,
+  а не полагается на одну попытку ожидания.
 
-WHAT I'D ADD WITH MORE TIME
-----------------------------
-- A negative/edge case: attempting to add a 3rd app while already at the
-  Free-plan limit, and asserting the correct upsell/blocking behavior
-  instead of a silent failure.
-- A case for the delete icon buttons on a card - they have no
-  aria-label/title/data-testid in the current markup, so the test currently
-  selects the delete button by position; flagging that with AppFollow (or
-  re-testing) would be worth it if the icon order ever changes.
-- Cross-browser runs (Firefox/WebKit) and CI wiring (GitHub Actions) with
-  automatic Allure publishing.
-- Parallelizing across a small suite once more scenarios exist - not worth
-  it for a single test.
+ЧТО ДОБАВИЛ БЫ ПРИ НАЛИЧИИ БОЛЬШЕГО ВРЕМЕНИ
+----------------------------------------------
+- Негативный/граничный кейс: попытка добавить 3-е приложение при уже
+  достигнутом лимите Free-плана, с проверкой корректного
+  upsell-поведения вместо тихого падения.
+- Кейс на кнопки удаления карточки — в текущей разметке у них нет
+  aria-label/title/data-testid, поэтому тест выбирает кнопку удаления по
+  позиции; стоило бы завести это как замечание для AppFollow (или
+  перепроверять при каждом изменении порядка иконок).
+- Прогон в нескольких браузерах (Firefox/WebKit) и подключение CI
+  (GitHub Actions) с автоматической публикацией Allure-отчёта.
+- Параллелизация — не имеет смысла для одного теста, актуально при
+  расширении набора сценариев.
